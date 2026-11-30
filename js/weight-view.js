@@ -402,6 +402,16 @@ export function createWeightView({ state, $, esc, toast, onDbError, dayLabel }) 
         const pw = prevOf(i, 'weight');
         const pz = prevOf(i, 'waist');
         if (has(r.weight) && pw) meta.push(`<span>比上次${change(r.weight, pw.weight)}</span>`);
+        if (has(r.weight) && r.date >= s.goal.startDate) {
+          const d = round1(r.weight - s.planAt(r.date));
+          meta.push(
+            d < 0
+              ? `<span>比計畫<span class="pos">少 ${fmt(-d)} kg</span></span>`
+              : d > 0
+                ? `<span>比計畫<span class="neg">多 ${fmt(d)} kg</span></span>`
+                : '<span>跟計畫一樣</span>',
+          );
+        }
         if (has(r.waist)) meta.push(`<span>腰圍 ${cm(r.waist)}${pz ? `（${change(r.waist, pz.waist)}）` : ''}</span>`);
         return `<li><button type="button" class="entry" data-wdate="${esc(r.date)}">
           <span class="entry-main">
