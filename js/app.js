@@ -946,8 +946,11 @@ function bindUI() {
     if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
     if (v !== el.value) el.value = v;
   };
+  // 數字鍵盤只在手機、平板打開：電腦上 inputmode 會讓 Windows 注音自動切成英文
+  const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   for (const id of ['fAmount', 'eAmount']) {
     const el = $(id);
+    if (touch) el.setAttribute('inputmode', 'decimal');
     el.addEventListener('input', (e) => !e.isComposing && cleanAmount(el));
     el.addEventListener('compositionend', () => cleanAmount(el));
   }
