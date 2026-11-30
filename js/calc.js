@@ -101,17 +101,26 @@ export function computeSummary(entries, settings, today) {
     for (let k = 0; k < count; k++) ded[from + k] += per + (k < whole ? 1 : 0) + (k === 0 ? extra - whole : 0);
   };
   const weeks = [];
+  let pool = 0; // 過去每週沒花完、累積存下的錢
   for (let w = 1; w <= nWeeks; w++) {
     const spent = byWeek.get(w) || 0;
     const carry = ded[w];
     const wkBudget = budget - carry;
     const remaining = wkBudget - spent;
-    // 只有已經發生的超支（過去和本週）才往後分攤；計畫最後一週以後的超支就整筆扣到下週
+    // 超支：先用之前存下的錢抵，抵不完的才往後分攤（只處理已經發生的：過去和本週）
     let spreadCount = 0;
+    let covered = 0;
     if (remaining < 0 && w <= curWeek) {
-      spreadCount = Math.max(1, planWeeks - w);
-      if (planWeeks - w >= 1) spread(-remaining, w + 1, spreadCount);
-      else ded[w + 1] += -remaining;
+      covered = Math.min(pool, -remaining);
+      pool -= covered;
+      const rest = -remaining - covered;
+      if (rest > 0) {
+        spreadCount = Math.max(1, planWeeks - w);
+        if (planWeeks - w >= 1) spread(rest, w + 1, spreadCount);
+        else ded[w + 1] += rest;
+      }
+    } else if (remaining > 0 && w < curWeek) {
+      pool += remaining;
     }
     weeks.push({
       week: w,
@@ -122,6 +131,7 @@ export function computeSummary(entries, settings, today) {
       spent,
       remaining,
       spreadCount,
+      covered,
       rate: wkBudget > 0 ? spent / wkBudget : null,
       status: weekStatus(spent, wkBudget),
       saved: w < curWeek ? Math.max(0, remaining) : 0,
@@ -131,7 +141,7 @@ export function computeSummary(entries, settings, today) {
   const totals = {
     planned: budget * nWeeks,
     spent: weeks.reduce((s, w) => s + w.spent, 0),
-    saved: weeks.reduce((s, w) => s + w.saved, 0),
+    saved: pool, // 存下的錢扣掉拿去抵超支的
   };
 
   const cw = weeks[curWeek - 1];

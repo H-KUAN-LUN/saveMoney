@@ -287,11 +287,15 @@ function renderHero() {
   const notes = [];
   if (cw.carry >= 0.5) notes.push(`之前超支的錢平均分攤下來，這週預算從 ${money(cw.base)} 調成 ${money(cw.budget)}。`);
   if (over) {
-    notes.push(
-      cw.spreadCount > 1
-        ? `超支的 ${money(s.overNow)} 會平均分攤到後面 ${cw.spreadCount} 週，每週少約 ${money(s.overNow / cw.spreadCount)}。`
-        : `超支的 ${money(s.overNow)} 會從下週預算扣掉。`,
-    );
+    const rest = s.overNow - cw.covered;
+    if (cw.covered >= 0.5) notes.push(`超支的 ${money(s.overNow)} 先用之前存下的 ${money(cw.covered)} 抵${rest >= 0.5 ? '' : '，全部抵掉了'}。`);
+    if (rest >= 0.5) {
+      notes.push(
+        cw.spreadCount > 1
+          ? `${cw.covered >= 0.5 ? '剩下' : '超支'}的 ${money(rest)} 會平均分攤到後面 ${cw.spreadCount} 週，每週少約 ${money(rest / cw.spreadCount)}。`
+          : `${cw.covered >= 0.5 ? '剩下' : '超支'}的 ${money(rest)} 會從下週預算扣掉。`,
+      );
+    }
   } else if (s.cut >= 0.5) notes.push(`這週前幾天超支，每天預算從 ${money(s.weekDaily)} 調成 ${money(s.todayBudget)}。`);
   else if (s.savedThisWeek >= 0.5) notes.push(`前幾天省下的 ${money(s.savedThisWeek)} 會存起來，不加進每天預算。`);
 
@@ -645,7 +649,8 @@ function renderStats() {
           <td class="num">${money(w.budget)}${w.carry ? `<span class="cut">扣 ${money(w.carry)}</span>` : ''}</td>
           <td class="num">${money(w.spent)}</td>
           <td class="num ${w.remaining < 0 ? 'neg' : ''}">${money(w.remaining)}${
-            w.spreadCount ? `<span class="cut">${w.spreadCount > 1 ? `分到後 ${w.spreadCount} 週` : '扣到下週'}</span>` : ''
+            (w.covered >= 0.5 ? `<span class="cut">存款抵 ${money(w.covered)}</span>` : '') +
+            (w.spreadCount ? `<span class="cut">${w.spreadCount > 1 ? `分到後 ${w.spreadCount} 週` : '扣到下週'}</span>` : '')
           }</td>
           <td>${statusBadge(w.status)}</td>
         </tr>`,
