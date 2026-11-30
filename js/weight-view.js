@@ -383,46 +383,39 @@ export function createWeightView({ state, $, esc, toast, onDbError, dayLabel }) 
 
   function renderList() {
     const recs = [...state.weights].sort((a, b) => b.date.localeCompare(a.date));
+    const head = '<thead><tr><th>日期</th><th class="num">體重</th><th class="num">比上次</th><th class="num">比計畫</th><th class="num">腰圍</th></tr></thead>';
     if (!recs.length) {
-      $('wList').innerHTML = '<li class="empty">還沒有記錄。在上面記下今天的體重。</li>';
+      $('wList').innerHTML = `${head}<tbody><tr><td colspan="5" class="empty">還沒有記錄。在上面記下今天的體重。</td></tr></tbody>`;
       return;
     }
     // 跟「前一次有記同一項」的那天比
     const prevOf = (i, key) => recs.slice(i + 1).find((r) => has(r[key]));
-    const change = (now, prev, unit) => {
-      if (!prev) return '';
-      const ch = round1(now - prev);
-      if (ch < 0) return `<span class="pos">少 ${fmt(-ch)}</span>`;
-      if (ch > 0) return `<span class="neg">多 ${fmt(ch)}</span>`;
-      return '<span>持平</span>';
+    /** 有正負號的差：少 = 綠、多 = 紅 */
+    const signed = (d) => {
+      const v = round1(d);
+      if (v < 0) return `<span class="pos">−${fmt(-v)}</span>`;
+      if (v > 0) return `<span class="neg">+${fmt(v)}</span>`;
+      return '0.0';
     };
-    $('wList').innerHTML = recs
-      .map((r, i) => {
-        const meta = [];
-        const pw = prevOf(i, 'weight');
-        const pz = prevOf(i, 'waist');
-        if (has(r.weight) && pw) meta.push(`<span>比上次${change(r.weight, pw.weight)}</span>`);
-        if (has(r.weight) && r.date >= s.goal.startDate) {
-          const d = round1(r.weight - s.planAt(r.date));
-          meta.push(
-            d < 0
-              ? `<span>比計畫<span class="pos">少 ${fmt(-d)} kg</span></span>`
-              : d > 0
-                ? `<span>比計畫<span class="neg">多 ${fmt(d)} kg</span></span>`
-                : '<span>跟計畫一樣</span>',
-          );
-        }
-        if (has(r.waist)) meta.push(`<span>腰圍 ${cm(r.waist)}${pz ? `（${change(r.waist, pz.waist)}）` : ''}</span>`);
-        return `<li><button type="button" class="entry" data-wdate="${esc(r.date)}">
-          <span class="entry-main">
-            <span class="entry-item">${r.date === state.today ? '今天 ' : ''}${dayLabel(r.date)}</span>
-            <span class="entry-meta w-meta">${meta.join('')}</span>
-          </span>
-          <span class="entry-amt">${has(r.weight) ? `${fmt(r.weight)}<span class="unit-sm"> kg</span>` : '<span class="unit-sm">沒量體重</span>'}</span>
-        </button></li>`;
-      })
-      .join('');
+    const dash = '<span class="zero">–</span>';
+    const rows = recs.map((r, i) => {
+      const pw = prevOf(i, 'weight');
+      const pz = prevOf(i, 'waist');
+      const w = has(r.weight) ? fmt(r.weight) : dash;
+      const vsLast = has(r.weight) && pw ? signed(r.weight - pw.weight) : dash;
+      const vsPlan = has(r.weight) && r.date >= s.goal.startDate ? signed(r.weight - s.planAt(r.date)) : dash;
+      const waist = has(r.waist) ? `${fmt(r.waist)}${pz ? `<span class="cut-inline">${signed(r.waist - pz.waist)}</span>` : ''}` : dash;
+      return `<tr class="${r.date === state.today ? 'is-current' : ''} w-row" data-wdate="${esc(r.date)}" tabindex="0">
+        <td class="nowrap">${r.date === state.today ? '今天 ' : ''}${dayLabel(r.date)}</td>
+        <td class="num"><b>${w}</b></td>
+        <td class="num">${vsLast}</td>
+        <td class="num">${vsPlan}</td>
+        <td class="num">${waist}</td>
+      </tr>`;
+    });
+    $('wList').innerHTML = `${head}<tbody>${rows.join('')}</tbody>`;
   }
+
 
   /* ---------- 目標設定 ---------- */
 
@@ -494,6 +487,9 @@ export function createWeightView({ state, $, esc, toast, onDbError, dayLabel }) 
   $('wDelete').addEventListener('click', onDelete);
   $('wGoalForm').addEventListener('submit', onGoalSubmit);
   $('wGoalForm').addEventListener('input', preview);
+  $('wList').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.closest('[data-wdate]')) e.target.click();
+  });
   $('wList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-wdate]');
     if (!b) return;

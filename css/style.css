@@ -1638,3 +1638,22 @@ legend,
     transition: none !important;
   }
 }
+
+/* 體重紀錄表 */
+.w-records .w-row {
+  cursor: pointer;
+}
+
+.w-records .w-row:hover td {
+  background: var(--sunk);
+}
+
+.w-records .cut-inline {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.w-records b {
+  font-weight: 600;
+}
