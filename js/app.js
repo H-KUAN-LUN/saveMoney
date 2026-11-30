@@ -936,6 +936,22 @@ function bindUI() {
     if (b) selectDay(b.dataset.day);
   });
 
+  // 金額欄是一般文字欄（數字欄位會讓 Windows 注音被切成英文）：只留數字和小數點，全形數字轉半形
+  const cleanAmount = (el) => {
+    let v = el.value
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      .replace(/[．。]/g, '.')
+      .replace(/[^\d.]/g, '');
+    const dot = v.indexOf('.');
+    if (dot >= 0) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+    if (v !== el.value) el.value = v;
+  };
+  for (const id of ['fAmount', 'eAmount']) {
+    const el = $(id);
+    el.addEventListener('input', (e) => !e.isComposing && cleanAmount(el));
+    el.addEventListener('compositionend', () => cleanAmount(el));
+  }
+
   $('journal').addEventListener('input', queueJournal);
   $('journal').addEventListener('blur', flushJournal);
 
