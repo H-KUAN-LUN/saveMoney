@@ -80,18 +80,21 @@ export function createWeightView({ state, $, esc, toast, onDbError, dayLabel }) 
       if (s.diff <= -0.05) notes.push(`比計畫超前 ${kg(-s.diff)}。`);
       else if (s.diff >= 0.05) notes.push(`比計畫落後 ${kg(s.diff)}。`);
       else notes.push('跟計畫差不多。');
-      if (s.requiredPerWeek != null && Math.abs(s.requiredPerWeek - s.perWeek) >= 0.05) {
-        notes.push(`照現在的進度，接下來每週要減 ${kg(s.requiredPerWeek)}，才會在 ${C.shortDate(g.targetDate)} 達標。`);
+      // 接下來需要的速度：太快就併成一句提醒；不然只在跟計畫差很多時說
+      if (s.requiredPerWeek != null) {
+        const by = `才會在 ${C.shortDate(g.targetDate)} 達標`;
+        if (s.requiredTooFast) {
+          const limitNow = Math.min(1, s.current * 0.01);
+          notes.push(`照現在的進度，接下來每週要減 ${s.requiredPerWeek.toFixed(2)} kg ${by}，比一般建議的上限（約每週 ${limitNow.toFixed(2)} kg）快，可以考慮把目標日期往後延。`);
+        } else if (Math.abs(s.requiredPerWeek - s.perWeek) >= 0.05) {
+          notes.push(`照現在的進度，接下來每週要減 ${kg(s.requiredPerWeek)}，${by}。`);
+        }
       }
     }
-    if (!reached) {
-      // 有紀錄之後，看的是「接下來需要的速度」，不是原本計畫的速度；兩位小數避免四捨五入後看起來一樣
-      const kg2 = (n) => `${n.toFixed(2)} kg`;
-      const limitNow = Math.min(1, s.current * 0.01);
-      if (s.hasAvg && s.requiredPerWeek != null) {
-        if (s.requiredTooFast) notes.push(`接下來每週要減 ${kg2(s.requiredPerWeek)}，比一般建議的上限（約每週 ${kg2(limitNow)}）快，可以考慮把目標日期往後延。`);
-      } else if (s.tooFast) {
-        notes.push(`計畫每週減 ${kg2(s.perWeek)}，比一般建議的上限（約每週 ${kg2(s.fastLimit)}）快，可以考慮把目標日期往後延。`);
+    if (!reached && !s.hasAvg) {
+      // 還沒有紀錄時，只能看原本計畫的速度
+      if (s.tooFast) {
+        notes.push(`計畫每週減 ${s.perWeek.toFixed(2)} kg，比一般建議的上限（約每週 ${s.fastLimit.toFixed(2)} kg）快，可以考慮把目標日期往後延。`);
       }
     }
 
