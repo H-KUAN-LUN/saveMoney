@@ -85,8 +85,14 @@ export function createWeightView({ state, $, esc, toast, onDbError, dayLabel }) 
       }
     }
     if (!reached) {
-      if (s.tooFast) notes.push(`每週減 ${kg(s.perWeek)} 比一般建議的上限（約每週 ${kg(s.fastLimit)}）快，可以考慮把目標日期往後延。`);
-      else if (s.requiredTooFast) notes.push(`接下來需要的速度比一般建議的上限（約每週 ${kg(Math.min(1, s.current * 0.01))}）快，可以考慮把目標日期往後延。`);
+      // 有紀錄之後，看的是「接下來需要的速度」，不是原本計畫的速度；兩位小數避免四捨五入後看起來一樣
+      const kg2 = (n) => `${n.toFixed(2)} kg`;
+      const limitNow = Math.min(1, s.current * 0.01);
+      if (s.hasAvg && s.requiredPerWeek != null) {
+        if (s.requiredTooFast) notes.push(`接下來每週要減 ${kg2(s.requiredPerWeek)}，比一般建議的上限（約每週 ${kg2(limitNow)}）快，可以考慮把目標日期往後延。`);
+      } else if (s.tooFast) {
+        notes.push(`計畫每週減 ${kg2(s.perWeek)}，比一般建議的上限（約每週 ${kg2(s.fastLimit)}）快，可以考慮把目標日期往後延。`);
+      }
     }
 
     // 腰圍：最新一次，和第一次比
@@ -450,8 +456,8 @@ export function createWeightView({ state, $, esc, toast, onDbError, dayLabel }) 
     }
     const p = weightSummary(g, [], g.startDate);
     el.textContent =
-      `總共要減 ${kg(p.totalLoss)}，${p.totalDays} 天（約 ${round1(p.totalDays / 7)} 週），每週約減 ${kg(p.perWeek)}。` +
-      (p.tooFast ? `這比一般建議的上限（約每週 ${kg(p.fastLimit)}）快，可以考慮把目標日期往後延。` : '');
+      `總共要減 ${kg(p.totalLoss)}，${p.totalDays} 天（約 ${round1(p.totalDays / 7)} 週），每週約減 ${p.perWeek.toFixed(2)} kg。` +
+      (p.tooFast ? `這比一般建議的上限（約每週 ${p.fastLimit.toFixed(2)} kg）快，可以考慮把目標日期往後延。` : '');
   }
 
   function onGoalSubmit(ev) {
